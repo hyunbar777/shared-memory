@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: shared_memory
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: shared_memory
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U shared_memory -d shared_memory"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: shared_memory
+      PGPASSWORD: test_password
+      PGDATABASE: shared_memory
+      MCP_AUTH_TOKEN: ci-test-admin-token-0123456789abcdef
+      EMBEDDING_DIM: "1536"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint with ruff
+        run: ruff check app tests scripts
+
+      - name: Verify SQL migrations with dynamic EMBEDDING_DIM=1536
+        run: |
+          python -m app.migrate
+          python -m app.migrate  # verify idempotency
+
+      - name: Run pytest
+        run: pytest -v
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t shared-memory:ci .

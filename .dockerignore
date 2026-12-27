@@ -1,0 +1,17 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+backups
+docs
+deploy
+scripts
+tests
+*.md
+.pytest_cache
+.ruff_cache
+__pycache__
+*.py[cod]
+.venv
+.DS_Store

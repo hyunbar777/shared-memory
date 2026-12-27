@@ -1,0 +1,17 @@
+# Replace memory.your.domain.example with your domain.
+# For root-domain deployment, leave PUBLIC_PATH_PREFIX empty in .env.
+memory.your.domain.example {
+    reverse_proxy 127.0.0.1:18080 {
+        flush_interval -1
+    }
+}
+
+# Or mount under a subpath inside an existing site block:
+# your.domain.example {
+#     handle_path /memory/* {
+#         reverse_proxy 127.0.0.1:18080 {
+#             header_up X-Forwarded-Prefix /memory
+#             flush_interval -1
+#         }
+#     }
+# }
